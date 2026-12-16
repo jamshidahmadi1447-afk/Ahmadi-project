@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ps" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>د فوتسال او والیبال مدیریت</title>
+<script src="https://jsdelivr.net"></script>
+<style>
+:root{--p:#1b5e20;--s:#0277bd;--d:#c62828;--w:#ef6c00;--bg:#eef2f1}
+body{font-family:Tahoma,Arial,sans-serif;background:var(--bg);margin:0;padding:10px;color:#222}
+.hidden{display:none!important}
+.hdr{background:var(--p);color:#fff;padding:12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.bdg{font-size:11px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.2)}
+.lbox{max-width:350px;margin:40px auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.15);text-align:center}
+.nav{display:flex;overflow-x:auto;gap:5px;margin-bottom:10px;padding-bottom:4px}
+.nav button{flex:1;white-space:nowrap;padding:9px 10px;border:none;border-radius:8px;background:#d5dfdd;font-weight:bold;cursor:pointer;font-size:12px}
+.nav button.active{background:var(--p);color:#fff}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px}
+.crd{background:#fff;padding:10px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.08);text-align:center}
+.crd small{color:#666;font-size:11px;display:block;margin-bottom:3px}
+.crd strong{font-size:14px}
+.box{background:#fff;padding:12px;border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,.08);margin-bottom:10px}
+input,select,textarea,button.btn{width:100%;padding:9px;margin:4px 0;border:1px solid #ccc;border-radius:6px;box-sizing:border-box;font-size:13px;font-family:inherit}
+label{font-size:11px;color:#555;font-weight:bold}
+button.btn{background:var(--p);color:#fff;border:none;font-weight:bold;cursor:pointer}
+button.b-blue{background:var(--s)}button.b-red{background:var(--d)}button.b-warn{background:var(--w)}
+button.b-sm{padding:5px 8px;width:auto;font-size:11px;margin:2px}
+.itm{background:#fff;padding:10px;border-radius:8px;margin-bottom:8px;border-right:4px solid var(--p);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.itm.exp{border-right-color:var(--d)}.itm.inv{border-right-color:var(--w)}.itm.can{border-right-color:#999;opacity:.75;background:#fafafa}
+.tag{display:inline-block;padding:2px 6px;font-size:10px;border-radius:4px;background:#eee;margin-left:3px}
+.t-due{background:#ffebee;color:#c62828;font-weight:bold}.t-paid{background:#e8f5e9;color:#2e7d32}.t-can{background:#eceff1;color:#546e7a;font-weight:bold}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11px;background:#fff}
+th,td{border:1px solid #ddd;padding:5px;text-align:right}th{background:#f4f4f4}
+.chrt{position:relative;height:200px;width:100%;margin-top:8px}
+@media print{.no-print,.nav,.btn,.b-sm{display:none!important}body{background:#fff;padding:0}.box,.crd{box-shadow:none;border:1px solid #ccc}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="lbox">
+<h2 style="color:var(--p);margin-top:0">⚽ د میدانونو مدیریت</h2>
+<p style="font-size:12px;color:#666">خپل نوم او پټنوم داخل کړئ</p>
+<select id="loginUser"><option value="1">مالک</option><option value="2">مدیر</option></select>
+<input type="password" id="loginPass" placeholder="پټنوم (Password)">
+<button class="btn" onclick="doLogin()">ننوتل (Login)</button>
+<p style="font-size:11px;color:#888;margin-top:10px">لومړنی پاسورډ: مالک (1234) | مدیر (1111)</p>
+</div>
+
+<div id="mainApp" class="hidden">
+<div class="hdr no-print">
+<div><strong id="welcomeUser">خوش آمدید</strong><br><span class="bdg" id="syncStatus">حالت: چک کیږي...</span></div>
+<button class="btn b-red b-sm" onclick="doLogout()">وتل</button>
+</div>
+
+<div class="nav no-print">
+<button class="active" onclick="goTab('dash',this)">📊 ډشبورډ</button>
+<button onclick="goTab('income',this)">⚽ عواید او ټیمونه</button>
+<button onclick="goTab('schedule',this)">📅 مهالوېش</button>
+<button onclick="goTab('expense',this)">💸 مصارف</button>
+<button onclick="goTab('invest',this)">🏗️ پانګونه او شریکان</button>
+<button onclick="goTab('report',this)">🖨️ مکمل راپور</button>
+<button id="usersTabBtn" onclick="goTab('users',this)">👥 کارونکي</button>
+</div>
+
+<div id="tab-dash" class="tab-content">
+<div class="g3">
+<div class="crd"><small>فوتسال عواید</small><strong style="color:#2e7d32" id="dFutsal">0</strong></div>
+<div class="crd"><small>والیبال عواید</small><strong style="color:#2e7d32" id="dVolley">0</strong></div>
+<div class="crd"><small>نور عواید</small><strong style="color:#2e7d32" id="dOtherInc">0</strong></div>
+</div>
+<div class="g3">
+<div class="crd"><small>ورځني مصارف</small><strong style="color:#c62828" id="dExp">0</strong></div>
+<div class="crd"><small>عملیاتي ګټه</small><strong style="color:#0277bd" id="dNet">0</strong></div>
+<div class="crd"><small>پاتې باقي</small><strong style="color:#ef6c00" id="dDue">0</strong></div>
+</div>
+<div class="g2">
+<div class="crd" style="background:#e8f5e9;border:1px solid #a5d6a7"><small style="color:#1b5e20;font-weight:bold">💵 د مدیر په لاس نغدې</small><strong style="color:#1b5e20;font-size:16px" id="dCashInHand">0</strong></div>
+<div class="crd" style="background:#fff3e0;border:1px solid #ffcc80"><small style="color:#e65100;font-weight:bold">💰 د وېش وړ ګټه</small><strong style="color:#e65100;font-size:16px" id="dDistProfit">0</strong></div>
+</div>
+<div class="box">
+<h4 style="margin:0 0 8px 0">🤝 د وېش وړ ګټې سهم (30% / 25% / 45%)</h4>
+<div class="g3">
+<div class="crd" style="background:#f9fbe7"><small id="p1Label">مالک (30%)</small><strong id="p1Profit">0</strong></div>
+<div class="crd" style="background:#e3f2fd"><small id="p2Label">شریک ۲ (25%)</small><strong id="p2Profit">0</strong></div>
+<div class="crd" style="background:#fce4ec"><small id="p3Label">شریک ۳ (45%)</small><strong id="p3Profit">0</strong></div>
+</div>
+</div>
+<div class="box"><h4 style="margin:0">📈 د عوایدو او مصارفو ګراف</h4><div class="chrt"><canvas id="financeChart"></canvas></div></div>
+<div class="g2">
+<div class="box"><h4 style="margin:0;font-size:12px">💸 مصارف</h4><div class="chrt" style="height:160px"><canvas id="expenseChart"></canvas></div></div>
+<div class="box"><h4 style="margin:0;font-size:12px">🏟️ میدانونه</h4><div class="chrt" style="height:160px"><canvas id="fieldChart"></canvas></div></div>
+</div>
+<div class="box">
+<h4 style="margin-top:0">📤 مالک ته د نغدو سپارل (تحویلي)</h4>
+<div class="g2"><input type="number" id="handoverAmt" placeholder="مبلغ"><input type="text" id="handoverNote" placeholder="تفصیل"></div>
+<button class="btn b-blue" onclick="addHandover()">تحویلي ثبتول</button>
+<div id="handoverList" style="margin-top:8px;font-size:12px"></div>
+</div>
+</div>
+
+<div id="tab-income" class="tab-content hidden">
+<div class="box">
+<h4 style="margin-top:0" id="incFormTitle">➕ د ټیم او نغد عاید ثبتول</h4>
+<input type="hidden" id="editIncId">
+<div class="g2">
+<div><label>میدان:</label><select id="incField"><option value="فوتسال">⚽ فوتسال</option><option value="والیبال">🏐 والیبال</option><option value="نور">💰 نور</option></select></div>
+<div><label>ډول:</label><select id="incTeamType"><option value="موقتي">موقتي (روزمره)</option><option value="دایمي">دایمي ټیم</option></select></div>
+</div>
+<div class="g2"><input type="text" id="incPhone" placeholder="شماره"><input type="text" id="incName" placeholder="اسم"></div>
+<div class="g2"><input type="text" id="incLastName" placeholder="تخلص / ټیم"><select id="incDay"><option value="شنبه">شنبه</option><option value="یکشنبه">یکشنبه</option><option value="دوشنبه">دوشنبه</option><option value="سه‌شنبه">سه‌شنبه</option><option value="چهارشنبه">چهارشنبه</option><option value="پنجشنبه">پنجشنبه</option><option value="جمعه">جمعه</option></select></div>
+<div class="g3">
+<div><label>پیل:</label><input type="time" id="incStart" value="16:00"></div>
+<div><label>پای:</label><input type="time" id="incEnd" value="17:30"></div>
+<div><label>نېټه:</label><input type="date" id="incDate"></div>
+</div>
+<div class="g2"><input type="number" id="incTotal" placeholder="ټول مبلغ"><input type="number" id="incPaid" placeholder="نغده تادیه"></div>
+<button class="btn" onclick="saveIncome()">ثبتول</button>
+<button class="btn b-red hidden" id="cancelIncEdit" onclick="resetIncForm()">لغوه کول</button>
+</div>
+<input type="text" id="searchInc" onkeyup="renderAll()" placeholder="🔍 لټون...">
+<div id="incomeList"></div>
+</div>
+
+<div id="tab-schedule" class="tab-content hidden">
+<div class="box">
+<h4 style="margin-top:0">📅 د فعالو ټیمونو مهالوېش</h4>
+<select id="schedFilterField" onchange="renderSchedule()"><option value="all">ټول میدانونه</option><option value="فوتسال">فوتسال</option><option value="والیبال">والیبال</option></select>
+<table><thead><tr><th>میدان</th><th>ورځ/نېټه</th><th>وخت</th><th>ټیم</th><th>ډول</th></tr></thead><tbody id="scheduleTable"></tbody></table>
+</div>
+</div>
+
+<div id="tab-expense" class="tab-content hidden">
+<div class="box">
+<h4 style="margin-top:0" id="expFormTitle">➖ د مصرف ثبتول</h4>
+<input type="hidden" id="editExpId">
+<select id="expCat"><option value="کرایه میدان">کرایه میدان</option><option value="معاش">معاش</option><option value="ګاز">ګاز</option><option value="تیل">تیل</option><option value="جنراتور">جنراتور</option><option value="اوبه">اوبه</option><option value="لوازم سپورتي">لوازم سپورتي</option><option value="نور موارد">نور موارد</option></select>
+<select id="expKind" onchange="togglePartnerSelect()"><option value="daily">ورځنی مصرف</option><option value="invest">پانګونه / پر میدان لګښت</option></select>
+<div id="partnerSelectDiv" class="hidden"><label>سرچینه:</label><select id="expPartner"><option value="field_cash">🏟️ د میدان له عوایدو</option><option value="p1">👤 مالک (30%)</option><option value="p2">👤 شریک ۲ (25%)</option><option value="p3">👤 شریک ۳ (45%)</option></select></div>
+<input type="number" id="expAmount" placeholder="مبلغ">
+<input type="date" id="expDate">
+<textarea id="expNote" rows="2" placeholder="ملاحظات"></textarea>
+<button class="btn" onclick="saveExpense()">ثبتول</button>
+<button class="btn b-red hidden" id="cancelExpEdit" onclick="resetExpForm()">لغوه کول</button>
+</div>
+<div id="expenseList"></div>
+</div>
+
+<div id="tab-invest" class="tab-content hidden">
+<div class="box">
+<h4 style="margin-top:0;color:var(--w)">🏗️ د شریکانو پانګونه (30% / 25% / 45%)</h4>
+<div class="g2" style="margin-bottom:8px">
+<div class="crd"><small>له عوایدو پانګونه</small><strong id="totFieldInvest" style="color:var(--p)">0</strong></div>
+<div class="crd"><small>له جېبه پانګونه</small><strong id="totPocketInvest" style="color:var(--w)">0</strong></div>
+</div>
+<table><thead><tr><th>شریک</th><th>سهم</th><th>باید ورکړي</th><th>ورکړي</th><th>تفاوت</th></tr></thead><tbody id="partnerInvestTable"></tbody></table>
+<div id="partnerEditBox" class="hidden" style="margin-top:8px"><label>نومونه:</label><div class="g3"><input type="text" id="p1NameInp"><input type="text" id="p2NameInp"><input type="text" id="p3NameInp"></div><button class="btn b-sm b-blue" onclick="savePartnerNames()">نومونه خوندي کول</button></div>
+</div>
+<div class="box"><h4 style="margin-top:0">📋 د پانګونې جلا دفتر</h4><div id="investList"></div></div>
+</div>
+
+<div id="tab-report" class="tab-content hidden">
+<div class="box no-print">
+<h4 style="margin-top:0">🖨️ مکمل راپور چاپ او بیک اپ</h4>
+<div class="g2"><div><small>له:</small><input type="date" id="repStart"></div><div><small>تر:</small><input type="date" id="repEnd"></div></div>
+<button class="btn b-blue" onclick="generateReport()">راپور تازه کول</button>
+<button class="btn" onclick="window.print()">🖨️ مکمل راپور چاپ / PDF</button>
+<button class="btn b-warn" onclick="downloadBackup()">💾 بیک اپ فایل</button>
+</div>
+<div id="printableArea" class="box">
+<h3 style="text-align:center;margin-top:0">د فوتسال او والیبال میدانونو بشپړ مالي راپور</h3>
+<p id="repPeriodText" style="text-align:center;font-size:12px;color:#555"></p>
+<div id="repSummary"></div>
+<h4>۱. عواید او ټیمونه</h4>
+<table><thead><tr><th>نېټه</th><th>میدان</th><th>ټیم</th><th>وخت</th><th>حالت</th><th>مبلغ</th><th>تادیه</th><th>باقي</th><th>ثبت</th></tr></thead><tbody id="repIncTable"></tbody></table>
+<h4>۲. ورځني مصارف</h4>
+<table><thead><tr><th>نېټه</th><th>کتګوري</th><th>مبلغ</th><th>ملاحظات</th><th>ثبت</th></tr></thead><tbody id="repExpTable"></tbody></table>
+<h4>۳. د شریکانو وېش</h4>
+<div id="repPartnerShare"></div>
+</div>
+<div id="deletedLogBox" class="box no-print hidden"><h4 style="margin-top:0;color:var(--d)">🗑️ حذف شوي ریکارډونه</h4><div id="deletedList" style="font-size:11px"></div></div>
+</div>
+
+<div id="tab-users" class="tab-content hidden">
+<div class="box">
+<h4 style="margin-top:0">👥 کارونکي</h4>
+<input type="text" id="newUserName" placeholder="نوم">
+<input type="text" id="newUserPass" placeholder="پټنوم">
+<select id="newUserRole"><option value="manager">مدیر</option><option value="owner">مالک</option></select>
+<button class="btn" onclick="addUser()">اضافه کول</button><hr><div id="usersList"></div>
+</div>
+</div>
+</div>
+
+<script type="module">
+import{initializeApp}from"https://gstatic.com";
+import{getDatabase,ref,update,onValue}from"https://gstatic.com";
+
+const firebaseConfig={
+apiKey:"AIzaSyC3qihtGPjAnuFBhDyGZF0f1moDuSFpjbQ",
+authDomain:"https://firebaseapp.com",
+databaseURL:"https://firebaseio.com",
+projectId:"ahmadi-d3744",
+storageBucket:"ahmadi-d3744.firebasestorage.app",
+messagingSenderId:"919765145106",
+appId:"1:919765145106:web:6e611d5bfcd49cecac2acb"
+};
+
+let db=null,isFb=false;
+try{db=getDatabase(initializeApp(firebaseConfig));isFb=true}catch(e){}
+
+let appData=JSON.parse(localStorage.getItem('sports_erp_ahmadi'))||{
+users:[{id:1,name:"مالک",pass:"1234",role:"owner"},{id:2,name:"مدیر",pass:"1111",role:"manager"}],
+partners:{p1:"مالک",p2:"شریک ۲",p3:"شریک ۳"},
+incomes:{},expenses:{},handovers:{},deletedLogs:[]
+};
+
+let pendingSync=JSON.parse(localStorage.getItem('sports_sync_ahmadi'))||false;
+let currentUser=JSON.parse(sessionStorage.getItem('logged_user_ahmadi'))||null;
+let charts={};
+
+function saveData(){
+localStorage.setItem('sports_erp_ahmadi',JSON.stringify(appData));
+if(isFb&&navigator.onLine){
+update(ref(db,'sportsERP_ahmadi'),appData).then(()=>{pendingSync=false;localStorage.setItem('sports_sync_ahmadi','false');setStat("آنلاین همغږی شو ✅")}).catch(()=>markOff());
+}else markOff();
+renderAll();
+}
+function markOff(){pendingSync=true;localStorage.setItem('sports_sync_ahmadi','true');setStat("آفلاین خوندي شو 📴")}
+function setStat(m){document.getElementById('syncStatus').innerText=m}
+
+if(isFb){
+onValue(ref(db,'sportsERP_ahmadi'),(s)=>{
+const v=s.val();
+if(v&&!pendingSync){
+appData={users:v.users||appData.users,partners:v.partners||appData.partners,incomes:v.incomes||{},expenses:v.expenses||{},handovers:v.handovers||{},deletedLogs:v.deletedLogs||[]};
+localStorage.setItem('sports_erp_ahmadi',JSON.stringify(appData));
+renderAll();popUsers();
+}
+});
+}
+window.addEventListener('online',()=>{if(pendingSync)saveData();else setStat("آنلاین وصل ✅")});
+window.addEventListener('offline',()=>setStat("آفلاین حالت 📴"));
+
+function popUsers(){document.getElementById('loginUser').innerHTML=appData.users.map(u=>`<option value="${u.id}">${u.name}</option>`).join('')}
+
+window.doLogin=function(){
+const uid=document.getElementById('loginUser').value,pass=document.getElementById('loginPass').value;
+const u=appData.users.find(x=>x.id==uid&&x.pass===pass);
+if(!u)return alert("پټنوم غلط دی!");
+currentUser=u;sessionStorage.setItem('logged_user_ahmadi',JSON.stringify(u));initApp();
+};
+window.doLogout=function(){sessionStorage.removeItem('logged_user_ahmadi');location.reload()};
+
+function initApp(){
+popUsers();
+if(!currentUser)return;
+document.getElementById('loginScreen').classList.add('hidden');
+document.getElementById('mainApp').classList.remove('hidden');
+document.getElementById('welcomeUser').innerText=`کارونکی: ${currentUser.name}`;
+if(currentUser.role!=='owner')document.getElementById('usersTabBtn').classList.add('hidden');
+else{
+document.getElementById('partnerEditBox').classList.remove('hidden');
+document.getElementById('deletedLogBox').classList.remove('hidden');
+document.getElementById('p1NameInp').value=appData.partners.p1;
+document.getElementById('p2NameInp').value=appData.partners.p2;
+document.getElementById('p3NameInp').value=appData.partners.p3;
+}
+document.getElementById('incDate').valueAsDate=new Date();
+document.getElementById('expDate').valueAsDate=new Date();
+setStat(navigator.onLine&&isFb?"آنلاین وصل ✅":"آفلاین حالت 📴");
+renderAll();
+}
+
+window.goTab=function(t,b){
+document.querySelectorAll('.tab-content').forEach(x=>x.classList.add('hidden'));
+document.getElementById('tab-'+t).classList.remove('hidden');
+document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));
+b.classList.add('active');
+if(t==='report')generateReport();
+};
+
+function hasConflict(field,date,day,tt,st,en,ign){
+if(field==='نور')return false;
+for(let i of Object.values(appData.incomes)){
+if(i.id==ign||i.status==='cancelled'||i.field!==field)continue;
+const sd=(i.teamType==='دایمي'&&i.day===day)||(i.date===date);
+if(sd&&st<i.end&&en>i.start)return`${i.name} (${i.start}-${i.end})`;
+}
+return false;
+}
+
+window.saveIncome=function(){
+const id=document.getElementById('editIncId').value,field=document.getElementById('incField').value,teamType=document.getElementById('incTeamType').value;
+const name=document.getElementById('incName').value.trim(),start=document.getElementById('incStart').value,end=document.getElementById('incEnd').value;
+const date=document.getElementById('incDate').value,day=document.getElementById('incDay').value;
+const total=parseFloat(document.getElementById('incTotal').value)||0,paid=parseFloat(document.getElementById('incPaid').value)||0;
+if(!name||total<=0)return alert("اسم او مبلغ ولیکئ!");
+if(start>=end)return alert("د پای وخت باید وروسته وي!");
+const c=hasConflict(field,date,day,teamType,start,end,id);
+if(c&&!confirm(`ټکر له (${c}) سره! بیا هم ثبت شي؟`))return;
+const rid=id||'inc_'+Date.now(),old=appData.incomes[rid];
+appData.incomes[rid]={id:rid,field,teamType,phone:document.getElementById('incPhone').value,name,lastName:document.getElementById('incLastName').value,start,end,day,date,total,paid,due:Math.max(0,total-paid),status:old?.status||'active',by:old?`${old.by}|تغیر:${currentUser.name}`:currentUser.name};
+resetIncForm();saveData();
+};
+
+window.cancelBooking=function(id){
+const i=appData.incomes[id];
+if(i&&confirm(`لوبه (${i.name}) لغوه شوه؟`)){i.status='cancelled';i.due=0;i.by+=`|لغوه:${currentUser.name}`;saveData()}
+};
+window.settleDue=function(id){
+const i=appData.incomes[id],v=parseFloat(prompt(`باقي (${i.due}) ده. څومره تادیه شوې؟`,i.due));
+if(!isNaN(v)&&v>0){i.paid+=v;i.due=Math.max(0,i.total-i.paid);i.by+=`|رسید:${currentUser.name}`;saveData()}
+};
+window.editIncome=function(id){
+const i=appData.incomes[id];
+document.getElementById('editIncId').value=i.id;document.getElementById('incField').value=i.field;document.getElementById('incTeamType').value=i.teamType;
+document.getElementById('incPhone').value=i.phone;document.getElementById('incName').value=i.name;document.getElementById('incLastName').value=i.lastName;
+document.getElementById('incStart').value=i.start;document.getElementById('incEnd').value=i.end;document.getElementById('incDay').value=i.day;
+document.getElementById('incDate').value=i.date;document.getElementById('incTotal').value=i.total;document.getElementById('incPaid').value=i.paid;
+document.getElementById('incFormTitle').innerText="✏️ تغیرول";document.getElementById('cancelIncEdit').classList.remove('hidden');window.scrollTo(0,0);
+};
+window.resetIncForm=function(){
+document.getElementById('editIncId').value='';['incPhone','incName','incLastName','incTotal','incPaid'].forEach(x=>document.getElementById(x).value='');
+document.getElementById('incFormTitle').innerText="➕ د ټیم او نغد عاید ثبتول";document.getElementById('cancelIncEdit').classList.add('hidden');
+};
+window.deleteIncome=function(id){
+if(confirm("حذف شي؟")){const i=appData.incomes[id];appData.deletedLogs.unshift(`عاید حذف: ${i.name} (${i.total}) - ${currentUser.name}`);delete appData.incomes[id];saveData()}
+};
+
+window.togglePartnerSelect=function(){document.getElementById('partnerSelectDiv').classList.toggle('hidden',document.getElementById('expKind').value!=='invest')};
+window.saveExpense=function(){
+const id=document.getElementById('editExpId').value,amount=parseFloat(document.getElementById('expAmount').value)||0;
+if(amount<=0)return alert("سم مبلغ ولیکئ!");
+const rid=id||'exp_'+Date.now(),old=appData.expenses[rid];
+appData.expenses[rid]={id:rid,cat:document.getElementById('expCat').value,kind:document.getElementById('expKind').value,partner:document.getElementById('expPartner').value,amount,date:document.getElementById('expDate').value,note:document.getElementById('expNote').value,by:old?`${old.by}|تغیر:${currentUser.name}`:currentUser.name};
+resetExpForm();saveData();
+};
+window.editExpense=function(id){
+const e=appData.expenses[id];
+document.getElementById('editExpId').value=e.id;document.getElementById('expCat').value=e.cat;document.getElementById('expKind').value=e.kind;togglePartnerSelect();
+if(e.partner)document.getElementById('expPartner').value=e.partner;document.getElementById('expAmount').value=e.amount;document.getElementById('expDate').value=e.date;document.getElementById('expNote').value=e.note;
+document.getElementById('expFormTitle').innerText="✏️ تغیرول";document.getElementById('cancelExpEdit').classList.remove('hidden');window.scrollTo(0,0);
+};
+window.resetExpForm=function(){document.getElementById('editExpId').value='';['expAmount','expNote'].forEach(x=>document.getElementById(x).value='');document.getElementById('expFormTitle').innerText="➖ د مصرف ثبتول";document.getElementById('cancelExpEdit').classList.add('hidden')};
+window.deleteExpense=function(id){if(confirm("حذف شي؟")){const e=appData.expenses[id];appData.deletedLogs.unshift(`مصرف حذف: ${e.cat} (${e.amount}) - ${currentUser.name}`);delete appData.expenses[id];saveData()}};
+
+window.addHandover=function(){
+const amt=parseFloat(document.getElementById('handoverAmt').value);if(!amt||amt<=0)return alert("مبلغ ولیکئ!");
+const hid='hand_'+Date.now();appData.handovers[hid]={id:hid,amt,note:document.getElementById('handoverNote').value,date:new Date().toISOString().slice(0,10),by:currentUser.name};
+document.getElementById('handoverAmt').value='';document.getElementById('handoverNote').value='';saveData();
+};
+window.savePartnerNames=function(){appData.partners={p1:document.getElementById('p1NameInp').value||"مالک",p2:document.getElementById('p2NameInp').value||"شریک ۲",p3:document.getElementById('p3NameInp').value||"شریک ۳"};saveData()};
+window.addUser=function(){
+const name=document.getElementById('newUserName').value.trim(),pass=document.getElementById('newUserPass').value.trim();if(!name||!pass)return alert("نوم او پاسورډ ولیکئ!");
+appData.users.push({id:Date.now(),name,pass,role:document.getElementById('newUserRole').value});document.getElementById('newUserName').value='';document.getElementById('newUserPass').value='';saveData();
+};
+window.deleteUser=function(id){if(id===1)return alert("اصلي مالک نه پاکېږي!");appData.users=appData.users.filter(u=>u.id!==id);saveData()};
+
+window.renderAll=function(){
+let fInc=0,vInc=0,oInc=0,due=0,dExp=0,fInv=0,pInv=0,cats={},pInvest={p1:0,p2:0,p3:0};
+const s=document.getElementById('searchInc').value.toLowerCase();
+const il=document.getElementById('incomeList');il.innerHTML='';
+
+Object.values(appData.incomes).sort((a,b)=>b.date.localeCompare(a.date)).forEach(i=>{
+if(i.status!=='cancelled'){if(i.field==='فوتسال')fInc+=i.paid;else if(i.field==='والیبال')vInc+=i.paid;else oInc+=i.paid;due+=i.due}else oInc+=i.paid;
+if(`${i.name} ${i.lastName} ${i.phone} ${i.field}`.toLowerCase().includes(s)){
+const can=i.status==='cancelled';
+il.innerHTML+=`<div class="itm ${can?'can':''}"><div style="display:flex;justify-content:space-between"><strong>${i.name} ${i.lastName} (${i.phone||'-'})</strong><div><span class="tag">${i.field}|${i.teamType}</span>${can?'<span class="tag t-can">لغوه</span>':''}</div></div><div style="font-size:11px;color:#555;margin:4px 0">📅 ${i.day} (${i.date}) | ⏰ ${i.start}-${i.end}</div><div style="font-size:12px">مبلغ:<b>${i.total}</b> | تادیه:<b style="color:green">${i.paid}</b> | <span class="tag ${i.due>0?'t-due':'t-paid'}">باقي:${i.due}</span></div><div style="font-size:10px;color:#777">👤 ${i.by}</div><div>${(!can&&i.due>0)?`<button class="btn b-blue b-sm" onclick="settleDue('${i.id}')">✅ رسید</button>`:''}${!can?`<button class="btn b-warn b-sm" onclick="cancelBooking('${i.id}')">🚫 لغوه</button>`:''}<button class="btn b-sm" style="background:#555" onclick="editIncome('${i.id}')">✏️</button><button class="btn b-red b-sm" onclick="deleteIncome('${i.id}')">🗑️</button></div></div>`;
+}
+});
+
+const el=document.getElementById('expenseList'),invl=document.getElementById('investList');el.innerHTML='';invl.innerHTML='';
+Object.values(appData.expenses).sort((a,b)=>b.date.localeCompare(a.date)).forEach(e=>{
+if(e.kind==='daily'){dExp+=e.amount;cats[e.cat]=(cats[e.cat]||0)+e.amount}
+else{if(e.partner==='field_cash')fInv+=e.amount;else{pInv+=e.amount;if(e.partner)pInvest[e.partner]=(pInvest[e.partner]||0)+e.amount}}
+let src=e.partner==='field_cash'?'د میدان له عوایدو':(appData.partners[e.partner]||'');
+const h=`<div class="itm ${e.kind==='daily'?'exp':'inv'}"><div style="display:flex;justify-content:space-between"><strong>${e.cat} - ${e.amount}</strong><span class="tag">${e.kind==='daily'?'ورځنی':src}</span></div><div style="font-size:11px;color:#555">📅 ${e.date} | 📝 ${e.note||'-'}</div><div style="font-size:10px;color:#777">👤 ${e.by}</div><div><button class="btn b-sm" style="background:#555" onclick="editExpense('${e.id}')">✏️</button><button class="btn b-red b-sm" onclick="deleteExpense('${e.id}')">🗑️</button></div></div>`;
+if(e.kind==='daily')el.innerHTML+=h;else invl.innerHTML+=h;
+});
+
+let totH=0;const hl=Object.values(appData.handovers).sort((a,b)=>b.date.localeCompare(a.date));
+hl.forEach(h=>totH+=h.amt);
+document.getElementById('handoverList').innerHTML=hl.slice(0,5).map(h=>`<div style="border-bottom:1px solid #eee;padding:3px 0">✅ <b>${h.amt}</b> (${h.date}) - ${h.note} [${h.by}]</div>`).join('');
+
+const totInc=fInc+vInc+oInc,opProf=totInc-dExp,distProf=opProf-fInv,cash=totInc-dExp-fInv-totH;
+document.getElementById('dFutsal').innerText=fInc.toLocaleString();document.getElementById('dVolley').innerText=vInc.toLocaleString();
+document.getElementById('dOtherInc').innerText=oInc.toLocaleString();document.getElementById('dExp').innerText=dExp.toLocaleString();
+document.getElementById('dNet').innerText=opProf.toLocaleString();document.getElementById('dDue').innerText=due.toLocaleString();
+document.getElementById('dCashInHand').innerText=cash.toLocaleString()+" AFN";document.getElementById('dDistProfit').innerText=distProf.toLocaleString()+" AFN";
+
+document.getElementById('p1Label').innerText=`${appData.partners.p1} (30%)`;document.getElementById('p2Label').innerText=`${appData.partners.p2} (25%)`;document.getElementById('p3Label').innerText=`${appData.partners.p3} (45%)`;
+document.getElementById('p1Profit').innerText=Math.round(distProf*.3).toLocaleString();document.getElementById('p2Profit').innerText=Math.round(distProf*.25).toLocaleString();document.getElementById('p3Profit').innerText=Math.round(distProf*.45).toLocaleString();
+
+document.getElementById('totFieldInvest').innerText=fInv.toLocaleString();document.getElementById('totPocketInvest').innerText=pInv.toLocaleString();
+const rows=[{n:appData.partners.p1,p:.3,a:pInvest.p1},{n:appData.partners.p2,p:.25,a:pInvest.p2},{n:appData.partners.p3,p:.45,a:pInvest.p3}];
+document.getElementById('partnerInvestTable').innerHTML=rows.map(r=>{const req=Math.round(pInv*r.p),df=r.a-req;return`<tr><td>${r.n}</td><td>${r.p*100}%</td><td>${req.toLocaleString()}</td><td>${r.a.toLocaleString()}</td><td style="color:${df>=0?'green':'red'}">${df.toLocaleString()}</td></tr>`}).join('');
+
+document.getElementById('usersList').innerHTML=appData.users.map(u=>`<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #eee"><span><b>${u.name}</b> (${u.pass})</span>${u.id!==1?`<button class="btn b-red b-sm" onclick="deleteUser(${u.id})">حذف</button>`:''}</div>`).join('');
+document.getElementById('deletedList').innerHTML=(appData.deletedLogs||[]).map(l=>`<div>• ${l}</div>`).join('')||'خالي';
+
+renderSchedule();renderCharts(totInc,dExp,distProf,cats,fInc,vInc);
+};
+
+window.renderSchedule=function(){
+const f=document.getElementById('schedFilterField').value;
+document.getElementById('scheduleTable').innerHTML=Object.values(appData.incomes).filter(i=>i.status!=='cancelled'&&(f==='all'||i.field===f)).map(i=>`<tr><td>${i.field}</td><td>${i.day} (${i.date})</td><td>${i.start}-${i.end}</td><td>${i.name} ${i.lastName}</td><td>${i.teamType}</td></tr>`).join('');
+};
+
+function renderCharts(ti,de,dp,cats,fi,vi){
+if(typeof Chart==='undefined')return;
+['financeChart','expenseChart','fieldChart'].forEach(id=>{if(charts[id])charts[id].destroy()});
+charts.financeChart=new Chart(document.getElementById('financeChart'),{type:'bar',data:{labels:['عواید','مصارف','ګټه'],datasets:[{data:[ti,de,dp],backgroundColor:['#2e7d32','#c62828','#ef6c00']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+charts.expenseChart=new Chart(document.getElementById('expenseChart'),{type:'doughnut',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:['#e53935','#fb8c00','#fdd835','#43a047','#1e88e5','#8e24aa','#00acc1','#6d4c41']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:9}}}}}});
+charts.fieldChart=new Chart(document.getElementById('fieldChart'),{type:'pie',data:{labels:['فوتسال','والیبال'],datasets:[{data:[fi,vi],backgroundColor:['#1b5e20','#0288d1']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10}}}}}});
+}
+
+window.generateReport=function(){
+const s=document.getElementById('repStart').value,e=document.getElementById('repEnd').value;
+const fi=Object.values(appData.incomes).filter(i=>(!s||i.date>=s)&&(!e||i.date<=e));
+const fe=Object.values(appData.expenses).filter(x=>(!s||x.date>=s)&&(!e||x.date<=e)&&x.kind==='daily');
+const fv=Object.values(appData.expenses).filter(x=>(!s||x.date>=s)&&(!e||x.date<=e)&&x.kind==='invest'&&x.partner==='field_cash');
+let ti=0,td=0,te=0,tfi=0;
+document.getElementById('repIncTable').innerHTML=fi.map(i=>{ti+=i.paid;if(i.status!=='cancelled')td+=i.due;return`<tr><td>${i.date}</td><td>${i.field}</td><td>${i.name} ${i.lastName}</td><td>${i.start}-${i.end}</td><td>${i.status==='cancelled'?'لغوه':'فعال'}</td><td>${i.total}</td><td>${i.paid}</td><td>${i.due}</td><td>${i.by}</td></tr>`}).join('');
+document.getElementById('repExpTable').innerHTML=fe.map(x=>{te+=x.amount;return`<tr><td>${x.date}</td><td>${x.cat}</td><td>${x.amount}</td><td>${x.note}</td><td>${x.by}</td></tr>`}).join('');
+fv.forEach(v=>tfi+=v.amount);const dn=ti-te-tfi;
+document.getElementById('repPeriodText').innerText=`موده: ${s||'پیل'} تر ${e||'نن'}`;
+document.getElementById('repSummary').innerHTML=`<p><b>عواید:</b> ${ti.toLocaleString()} | <b>مصارف:</b> ${te.toLocaleString()} | <b>پانګونه:</b> ${tfi.toLocaleString()} | <b>ګټه:</b> ${dn.toLocaleString()} | <b>باقي:</b> ${td.toLocaleString()}</p>`;
+document.getElementById('repPartnerShare').innerHTML=`<p><b>${appData.partners.p1}(30%):</b> ${Math.round(dn*.3).toLocaleString()} | <b>${appData.partners.p2}(25%):</b> ${Math.round(dn*.25).toLocaleString()} | <b>${appData.partners.p3}(45%):</b> ${Math.round(dn*.45).toLocaleString()}</p>`;
+};
+
+window.downloadBackup=function(){
+const b=new Blob([JSON.stringify(appData,null,2)],{type:'application/json'});
+const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Backup_${new Date().toISOString().slice(0,10)}.json`;a.click();
+};
+
+initApp();
+</script>
+</body>
+</html>
